@@ -1,0 +1,315 @@
+/* ==========================================================================
+   ENHANCE LAYER — additive visual enhancement pass (loaded after polish.css)
+   --------------------------------------------------------------------------
+   Scope: presentation ONLY. No markup, content, data, calculation or logic
+   edits — every number, word and element on the page stays exactly as-is.
+   Identity preserved: charcoal background, grid texture, coral/red accent.
+   Both themes handled (dark default, .light override).
+   All motion respects prefers-reduced-motion; modern features are
+   @supports-guarded and degrade silently.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ADDITIVE TOKENS
+   -------------------------------------------------------------------------- */
+:root {
+  /* soft coral aura used for glows (works on both themes) */
+  --glow-coral: rgba(239, 68, 68, 0.22);
+  --glow-coral-soft: rgba(239, 68, 68, 0.12);
+  /* one elevation scale-step above --card-hover-shadow for interactive lifts */
+  --shadow-lift: 0 18px 44px -22px rgba(0, 0, 0, 0.65);
+  /* hairline highlight that reads as a top edge-light on dark surfaces */
+  --edge-light: rgba(255, 255, 255, 0.09);
+}
+html.light {
+  --shadow-lift: 0 18px 44px -22px rgba(15, 23, 42, 0.28);
+  --edge-light: rgba(255, 255, 255, 0.75);
+}
+
+/* --------------------------------------------------------------------------
+   2. TYPOGRAPHY — optical balancing (no size/weight changes)
+   -------------------------------------------------------------------------- */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* Gradient display numerals get a warm ember aura — reinforces the accent
+   identity without altering color, size or weight. */
+.grad-ember {
+  filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45))
+    drop-shadow(0 0 18px rgba(239, 68, 68, 0.28));
+  transition: filter 0.35s ease;
+}
+/* On hover inside cards the ember numbers warm up noticeably */
+.group:hover .grad-ember,
+.group\/shot:hover .grad-ember,
+.kpi-pop:hover .grad-ember {
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.6))
+    drop-shadow(0 0 26px rgba(239, 68, 68, 0.42));
+}
+
+/* --------------------------------------------------------------------------
+   3. SCROLL PROGRESS BAR — pure CSS scroll-driven animation.
+   Hidden unless both scroll-timelines and :has are supported; disabled
+   under reduced motion. Sits at the very top edge, above the header.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 70;
+      pointer-events: none;
+      background: linear-gradient(90deg, #ef4444, #f97316, #f59e0b);
+      border-radius: 0 9999px 9999px 0;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+      opacity: 0.9;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      animation: enhance-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    /* Don't let the rail float over an open viewer dialog */
+    @supports selector(:has(*)) {
+      body:has([data-state="open"][role="dialog"])::before { opacity: 0; }
+    }
+    @keyframes enhance-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. ATMOSPHERE — the grid texture reads a touch crisper; the page keeps
+   its charcoal identity, just slightly more dimensional.
+   -------------------------------------------------------------------------- */
+html:not(.light) .hero-grid-bg {
+  background-image:
+    linear-gradient(90deg, #ffffff12 1px, #0000 1px),
+    linear-gradient(#ffffff12 1px, #0000 1px);
+}
+/* Faint vignette focuses the long page and adds depth behind cards */
+html:not(.light) body {
+  background-image: radial-gradient(115% 85% at 50% 0%, #0000 52%, rgba(0, 0, 0, 0.4) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   5. THEME TOGGLE — cross-fade instead of a hard switch
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  .mesh-bg,
+  header,
+  footer {
+    transition: background-color 0.35s ease, color 0.35s ease,
+      border-color 0.35s ease;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. MICRO-INTERACTIONS — one consistent "lift + edge-light" language
+   -------------------------------------------------------------------------- */
+
+/* Dashboard / project screenshot cards: gentle image zoom on hover.
+   Parents are overflow-hidden rounded containers, so the zoom stays framed. */
+.group\/shot img {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.5s ease;
+}
+.group\/shot:hover img {
+  transform: scale(1.035);
+  filter: saturate(1.06) contrast(1.02);
+}
+
+/* Spotlight cards: the mouse-following glow gets a touch more presence and
+   the card gains a top edge-light while hovered. */
+.card-spotlight:hover {
+  box-shadow: var(--shadow-lift),
+    inset 0 1px 0 var(--edge-light);
+}
+.card-spotlight:hover:before {
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    #ef444433,
+    transparent 62%
+  );
+}
+
+/* KPI cards: brighter hover lift + edge-light (extends polish.css shadow) */
+.kpi-pop:hover {
+  box-shadow: var(--shadow-lift),
+    inset 0 1px 0 var(--edge-light);
+}
+
+/* Grouped minor cards (already lift on hover via polish.css) pick up the
+   same edge-light for a unified elevation language */
+.group.rounded-xl:hover {
+  box-shadow: var(--shadow-lift),
+    inset 0 1px 0 var(--edge-light);
+}
+
+/* Outline / secondary buttons: subtle lift on hover, tactile press */
+button.border:hover:not(:disabled),
+a.border:hover {
+  transform: translateY(-1px);
+}
+button.border:active:not(:disabled),
+a.border:active {
+  transform: translateY(0);
+}
+
+/* Primary coral CTAs: aura deepens on hover (extends polish.css) */
+.bg-red-500:hover {
+  box-shadow: 0 10px 28px -10px rgba(239, 68, 68, 0.45),
+    0 0 0 1px rgba(239, 68, 68, 0.25);
+}
+
+/* Side dot navigation + Back-to-top: quiet affordance on hover */
+button[aria-label^="Jump to"],
+button[aria-label="Back to top"] {
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+button[aria-label^="Jump to"]:hover,
+button[aria-label="Back to top"]:hover {
+  transform: scale(1.2);
+}
+
+/* Tabs: clearer affordance for the inactive state */
+[role="tab"] { cursor: pointer; }
+[role="tab"]:hover {
+  background: var(--surface-hover);
+}
+
+/* Inline text links inside prose: soft underline reveal */
+main p a {
+  text-decoration-color: color-mix(in oklab, #ef4444 55%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+main p a:hover {
+  text-decoration-color: #ef4444;
+}
+
+/* --------------------------------------------------------------------------
+   7. TABLES — sticky headers inside the scrollable data panes.
+   The translucent blur backdrop adapts to either theme automatically.
+   -------------------------------------------------------------------------- */
+.overflow-auto thead th,
+.overflow-x-auto thead th,
+.max-h-96 thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: color-mix(in oklab, var(--page-bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+/* Keep the header rule from the polish layer visible above rows */
+.overflow-auto thead th::after,
+.max-h-96 thead th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* --------------------------------------------------------------------------
+   8. DIALOG / LIVE-VIEWER — deeper backdrop separation, crisper panel
+   -------------------------------------------------------------------------- */
+[data-radix-dialog-overlay],
+[data-slot="dialog-overlay"] {
+  backdrop-filter: blur(7px) saturate(1.15);
+  -webkit-backdrop-filter: blur(7px) saturate(1.15);
+}
+[role="dialog"] {
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.7),
+    0 0 0 1px var(--edge-light);
+}
+html.light [role="dialog"] {
+  box-shadow: 0 40px 90px -30px rgba(15, 23, 42, 0.35),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   9. SCROLLBARS — themed, slim, rounded (WebKit + Firefox)
+   -------------------------------------------------------------------------- */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--divider) 78%, var(--text-dim6));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim6);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+html { scrollbar-color: color-mix(in oklab, var(--divider) 78%, var(--text-dim6)) transparent; }
+/* Slimmer inside dense data panes and code blocks */
+.overflow-auto::-webkit-scrollbar,
+.max-h-96::-webkit-scrollbar,
+pre::-webkit-scrollbar { width: 8px; height: 8px; }
+
+/* --------------------------------------------------------------------------
+   10. CODE BLOCKS — slightly more legible panel edge
+   -------------------------------------------------------------------------- */
+pre {
+  border: 1px solid var(--line-faint);
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
+}
+
+/* --------------------------------------------------------------------------
+   11. KEYBOARD FOCUS — slightly roomier offset for small controls
+   -------------------------------------------------------------------------- */
+[role="tab"]:focus-visible,
+[role="combobox"]:focus-visible,
+button[aria-label^="Jump to"]:focus-visible,
+button[aria-label="Back to top"]:focus-visible {
+  outline-offset: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   12. MOBILE — safe areas and touch comfort
+   -------------------------------------------------------------------------- */
+#mobile-menu {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+footer {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+/* --------------------------------------------------------------------------
+   13. PRINT — keep the existing print strategy untouched; only ensure the
+   progress rail never leaks into a printout.
+   -------------------------------------------------------------------------- */
+@media print {
+  body::before { display: none !important; }
+}
+
+/* --------------------------------------------------------------------------
+   14. LIGHT THEME — accent-text legibility completion
+   --------------------------------------------------------------------------
+   The build already remaps most pastel accent text for the light theme
+   (text-red-200/300/400, text-blue-400, text-emerald-400/500, code tokens).
+   Four utility classes were missed and render at roughly 1.7-2.2:1 on the
+   light background — the hero "Recruiter View" ghost link (text-red-300/90),
+   the three blue inline links in the code showcase (text-blue-300 +
+   hover:text-blue-200) and the thirteen amber demo-data badges / notes
+   (text-amber-400). Remap them to the same deepened hues their siblings
+   already use in this theme. Presentation only: same elements, same words,
+   same meaning — simply readable in both themes.
+   -------------------------------------------------------------------------- */
+html.light .text-red-300\/90 { color: #b91c1c; }
+html.light .text-blue-300 { color: #1d4ed8; }
+html.light .hover\:text-blue-200:hover { color: #1e40af; }
+html.light .text-amber-400 { color: #b45309; }

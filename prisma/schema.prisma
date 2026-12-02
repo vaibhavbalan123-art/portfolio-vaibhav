@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------
+// Project 7 — Retail E-commerce & Last-Mile Operations Control Centre
+// Persists operator actions (rider assignment / status changes) for the
+// current simulated dataset window (IST-day keyed, so order IDs stay
+// stable across restarts within the same day). Each row is stamped with
+// the dataset version it belongs to; events from older windows are
+// retired on rebuild instead of being replayed against shifted IDs.
+// ------------------------------------------------------------------
+model LastmileOpsEvent {
+  id             String   @id @default(cuid())
+  orderId        String
+  action         String // ASSIGN_RIDER | UPDATE_STATUS
+  riderId        String?
+  newStatus      String?
+  reason         String?
+  datasetVersion String? // IST-day key of the dataset window (e.g. "2026-11-18")
+  sessionId      String? // anonymous visitor session (cookie) that made the change
+  createdAt      DateTime @default(now())
+
+  @@index([orderId])
+  @@index([datasetVersion])
+  @@index([sessionId])
+}
+
+// ------------------------------------------------------------------
+// Contact form — durable store for POST /api/contact.
+// Messages persist here (SQLite) so nothing a visitor submits is lost.
+// The API returns success only when a row is actually written. If an
+// email provider is configured (RESEND_API_KEY + CONTACT_NOTIFY_EMAIL),
+// the owner is notified after the row commit; the response carries a
+// `delivered` flag so the UI never promises an email that wasn't sent.
+// ------------------------------------------------------------------
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  ipHash    String? // HMAC-SHA256 of the client IP, keyed with CONTACT_IP_SALT (abuse trail only)
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

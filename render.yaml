@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: vaibhav-balan-portfolio
+    runtime: node
+    plan: free
+    buildCommand: npm install --legacy-peer-deps --no-audit --no-fund && npx prisma generate && npx prisma db push --accept-data-loss && npm run build
+    startCommand: node .next/standalone/server.js
+    envVars:
+      - key: DATABASE_URL
+        value: file:/tmp/custom.db
+      - key: CONTACT_IP_SALT
+        generateValue: true
+      - key: NODE_ENV
+        value: production
